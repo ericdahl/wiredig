@@ -1,8 +1,9 @@
 name: Build
 
 # Builds and tests the crate and produces the static site bundle as an
-# artifact. There is deliberately no deploy step: the bundle in dist/ can be
-# published to GitHub Pages or any static host.
+# artifact. On pushes to master, the deploy job publishes that bundle to
+# GitHub Pages (https://ericdahl.github.io/wiredig/). Pull requests only build
+# and test; they never deploy.
 
 on:
   push:
@@ -12,6 +13,12 @@ on:
 
 permissions:
   contents: read
+
+# One Pages deployment at a time; a newer push waits rather than cancelling a
+# deployment that is already under way.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -60,3 +67,24 @@ jobs:
           name: wiredig-site
           path: dist/
           if-no-files-found: error
+
+      - name: Upload Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

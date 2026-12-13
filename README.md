@@ -8,7 +8,7 @@ wiredig builds raw DNS query packets in the browser, sends them over DNS-over-HT
 - **Delegation walk:** the path from the root through each zone cut to the answer, with each zone's name servers.
 - **DNSSEC chain of trust:** each DS, DNSKEY and RRSIG link from IANA's root key down to the record, checked in the browser.
 
-It ships as a static site with no backend, so it can be deployed to GitHub Pages or any static host.
+It ships as a static site with no backend. The live copy is at https://ericdahl.github.io/wiredig/.
 
 ## Status
 
@@ -68,9 +68,9 @@ Queries use DNS message ID 0 and GET requests, as RFC 8484 recommends; `Accept: 
 
 ## Hosting
 
-`./scripts/build.sh` writes the whole site to `dist/`: three files plus `pkg/` with the wasm module and its JS glue. Copy that folder to any static host. The GitHub Actions workflow builds and tests on every push and pull request and uploads `dist/` as the `wiredig-site` artifact. It has no deploy step, so you can pick the host.
+`./scripts/build.sh` writes the whole site to `dist/`: three files plus `pkg/` with the wasm module and its JS glue. Copy that folder to any static host. The GitHub Actions workflow builds and tests on every push and pull request and uploads `dist/` as the `wiredig-site` artifact. On pushes to master it also publishes `dist/` to GitHub Pages at https://ericdahl.github.io/wiredig/; pull requests never deploy. The repository's Pages source must be set to **GitHub Actions** (Settings, then Pages).
 
-If you serve it from a subpath (such as `/wiredig/` on a CloudFront distribution), it works as is, because every path in the page is relative. Make sure `.wasm` files are served as `application/wasm`.
+If you serve it from a subpath (such as `/wiredig/` on GitHub Pages or a CloudFront distribution), it works as is, because every path in the page is relative. Make sure `.wasm` files are served as `application/wasm`.
 
 ## What's next
 
