@@ -1,0 +1,62 @@
+name: Build
+
+# Builds and tests the crate and produces the static site bundle as an
+# artifact. There is deliberately no deploy step: the bundle in dist/ can be
+# published to GitHub Pages or any static host.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo clippy --target wasm32-unknown-unknown --lib -- -D warnings
+
+      - name: Test
+        run: cargo test
+
+      - name: Install wasm-bindgen CLI (version from Cargo.lock)
+        run: |
+          version=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/version = |"/, ""); print; exit}' Cargo.lock)
+          if [ "$(wasm-bindgen --version 2>/dev/null | awk '{print $2}')" != "$version" ]; then
+            cargo install wasm-bindgen-cli --version "$version" --locked
+          fi
+
+      - name: Build static site
+        run: ./scripts/build.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Smoke-test the wasm module
+        run: node tests/e2e/smoke.mjs
+
+      - name: Upload site bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiredig-site
+          path: dist/
+          if-no-files-found: error
