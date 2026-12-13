@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wiredig: DNS on the wire, in your browser</title>
+  <meta name="description" content="A DNS resolver in Rust and WebAssembly. See the raw packet bytes, the delegation walk from the root, and the DNSSEC chain of trust, live over DNS-over-HTTPS.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>wiredig</h1>
+    <p class="tagline">DNS on the wire, decoded in your browser. A resolver written in Rust and compiled to WebAssembly builds each packet byte by byte, sends it over DNS-over-HTTPS, and checks DNSSEC signatures itself.</p>
+  </header>
+
+  <main>
+    <form id="query-form" class="query" autocomplete="off">
+      <label class="field grow">
+        <span>Name</span>
+        <input id="name" name="name" value="example.com" spellcheck="false" required>
+      </label>
+      <label class="field">
+        <span>Type</span>
+        <select id="qtype" name="qtype">
+          <option>A</option><option>AAAA</option><option>NS</option><option>MX</option>
+          <option>TXT</option><option>CNAME</option><option>SOA</option><option>CAA</option>
+          <option>HTTPS</option><option>DS</option><option>DNSKEY</option><option>SRV</option>
+          <option>PTR</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>DoH resolver</span>
+        <select id="endpoint" name="endpoint"></select>
+      </label>
+      <label class="field grow hidden" id="custom-wrap">
+        <span>Custom DoH URL</span>
+        <input id="custom" name="custom" placeholder="https://example.net/dns-query" spellcheck="false">
+      </label>
+      <label class="check">
+        <input type="checkbox" id="dnssec" checked> Ask for DNSSEC records (DO bit)
+      </label>
+      <div class="buttons">
+        <button type="submit" id="lookup-btn">Look up</button>
+        <button type="button" id="trace-btn" class="secondary">Trace from the root</button>
+      </div>
+    </form>
+
+    <section id="preview" class="panel">
+      <h2>The query that will be sent</h2>
+      <div id="preview-body"></div>
+    </section>
+
+    <section id="status" class="status" role="status" aria-live="polite"></section>
+    <section id="results"></section>
+  </main>
+
+  <footer>
+    <p>Browsers can't send UDP to root or authoritative servers, so the trace asks the DoH resolver about each zone cut (NS, DS and DNSKEY) and checks every signature locally, starting from IANA's root key. <a href="https://github.com/ericdahl/wiredig">Source on GitHub</a>. <span id="version"></span></p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
